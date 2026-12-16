@@ -20,6 +20,19 @@ cargo run --release
 The first build takes a minute or two. The release binary is a single
 executable with no runtime assets.
 
+### Pre-built downloads
+
+Every CI run uploads ready-to-play builds: `apex-racer-macos-arm64` (Apple
+silicon) and `apex-racer-linux-x64`. Open the run (PR → **Checks** → **CI** →
+**Summary**), download one from **Artifacts** at the bottom, then:
+
+```sh
+unzip apex-racer-macos-arm64.zip && tar -xzf apex-racer-macos-arm64.tar.gz
+cd apex-racer-macos-arm64
+xattr -d com.apple.quarantine apex-racer 2>/dev/null  # unsigned download
+./apex-racer
+```
+
 ## Controls
 
 | Action            | Keys                      |
