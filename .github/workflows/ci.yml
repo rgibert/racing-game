@@ -38,6 +38,11 @@ jobs:
         # macos-latest is Apple silicon (arm64), the game's main target.
         os: [ubuntu-latest, macos-latest]
         profile: [debug, release]
+        # Apple-silicon runners are scarce, so macOS gets one job: the
+        # release build, its tests and the download. Debug runs on Linux.
+        exclude:
+          - os: macos-latest
+            profile: debug
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
