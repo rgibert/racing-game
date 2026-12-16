@@ -47,6 +47,21 @@ fn window_conf() -> Conf {
 fn main() {
     // Telemetry first, so panics during start-up are reported too.
     let telemetry = Telemetry::init();
+    if std::env::args().any(|a| a == "--sentry-test") {
+        println!("{}", telemetry.status.describe());
+        let ok = telemetry.self_test();
+        if ok {
+            println!(
+                "Test event and transaction handed to Sentry. Check the apex-racer project for"
+            );
+            println!(
+                "an issue named \"Apex Racer Sentry self-test\" (delivery isn't confirmed here)."
+            );
+        } else {
+            println!("Nothing sent.");
+        }
+        std::process::exit(if ok { 0 } else { 1 });
+    }
     macroquad::Window::from_config(window_conf(), run(telemetry));
 }
 

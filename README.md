@@ -77,14 +77,17 @@ The game is built to use little memory and little GPU time:
 
 ## Sentry error and performance monitoring
 
-Sentry is **compiled in and enabled by default**. Without a DSN it sends
-nothing.
+Sentry is **compiled in and enabled by default**. Events go to the
+`apex-racer` project in the `gibert` Sentry organization
+(<https://gibert.sentry.io/projects/apex-racer/>), whose DSN is built in
+(`DEFAULT_DSN` in `src/telemetry.rs`).
 
 ```sh
-# Turn it on by supplying your project's DSN:
-SENTRY_DSN=https://<key>@<org>.ingest.sentry.io/<project> cargo run --release
+# Check that events reach Sentry (sends one test issue + one transaction, no window):
+cargo run --release -- --sentry-test
 
-# Or bake the DSN into the binary at build time:
+# Send to a different project instead, at run time or build time:
+SENTRY_DSN=https://<key>@<org>.ingest.sentry.io/<project> cargo run --release
 APEX_SENTRY_DSN=https://... cargo build --release
 ```
 
@@ -107,7 +110,6 @@ already limited by the 30-second sampling).
 | How | Effect |
 |-----|--------|
 | `APEX_TELEMETRY=off` (or `--no-telemetry`) | Turned off at run time |
-| Leave `SENTRY_DSN` unset | Nothing is ever sent |
 | `cargo build --release --no-default-features` | The Sentry SDK isn't compiled in at all |
 
 The title screen shows the current status in its bottom-left corner.

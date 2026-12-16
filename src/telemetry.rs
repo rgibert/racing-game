@@ -5,8 +5,8 @@
 //! * at build time: `cargo build --release --no-default-features`
 //!   (the Sentry SDK is not compiled in at all);
 //! * at run time: `APEX_TELEMETRY=off` or the `--no-telemetry` flag;
-//! * implicitly: without a DSN (`SENTRY_DSN` at run time, or `APEX_SENTRY_DSN`
-//!   baked in at build time) nothing is ever sent.
+//! * the DSN defaults to the project's own Sentry project; `SENTRY_DSN` (run
+//!   time) or `APEX_SENTRY_DSN` (build time) point it elsewhere.
 //!
 //! Performance monitoring is deliberately light so it never costs frame time:
 //! one start-up transaction (`game.load`), and one sampled frame transaction
@@ -14,6 +14,10 @@
 //! FPS statistics.
 
 #![cfg_attr(not(feature = "sentry"), allow(dead_code))]
+
+/// The project's own Sentry DSN (`gibert/apex-racer`). DSNs are public
+/// client keys; override with `SENTRY_DSN` or `APEX_SENTRY_DSN`.
+pub const DEFAULT_DSN: &str = "https://2400f13987a872a0cbf0ca55ddec7ea7@o4505621531983872.ingest.us.sentry.io/4512612299964416";
 
 /// Seconds between two sampled `game.frame` transactions.
 pub const FRAME_SAMPLE_INTERVAL: f64 = 30.0;
@@ -143,7 +147,8 @@ impl Telemetry {
             let dsn = std::env::var("SENTRY_DSN")
                 .ok()
                 .filter(|d| !d.trim().is_empty())
-                .or_else(|| option_env!("APEX_SENTRY_DSN").map(str::to_owned));
+                .or_else(|| option_env!("APEX_SENTRY_DSN").map(str::to_owned))
+                .or_else(|| Some(DEFAULT_DSN.to_owned()));
             let Some(dsn) = dsn else {
                 return Telemetry::inactive(Status::NoDsn);
             };
@@ -265,6 +270,23 @@ impl Telemetry {
             sentry::configure_scope(|scope| scope.set_tag(key, value));
         }
         let _ = (key, value);
+    }
+
+    /// `--sentry-test`: send one test error and one transaction, wait for
+    /// delivery, and report whether the transport flushed in time.
+    pub fn self_test(&self) -> bool {
+        #[cfg(feature = "sentry")]
+        if self.active() {
+            let tx = self.transaction("sentry.self_test", "test");
+            let span = tx.child("test.span", "Self-test span");
+            span.finish();
+            tx.finish();
+            sentry::capture_message("Apex Racer Sentry self-test", sentry::Level::Info);
+            return sentry::Hub::current()
+                .client()
+                .is_some_and(|c| c.flush(Some(std::time::Duration::from_secs(10))));
+        }
+        false
     }
 
     /// Report a non-fatal error (e.g. a shader that failed to compile).
