@@ -29,9 +29,24 @@ silicon) and `apex-racer-linux-x64`. Open the run (PR → **Checks** → **CI** 
 ```sh
 unzip apex-racer-macos-arm64.zip && tar -xzf apex-racer-macos-arm64.tar.gz
 cd apex-racer-macos-arm64
-xattr -d com.apple.quarantine apex-racer 2>/dev/null  # unsigned download
+xattr -d com.apple.quarantine apex-racer
 ./apex-racer
 ```
+
+Some browsers (Safari, by default) unzip downloads for you; if there's no
+`.zip`, start from the `tar` command.
+
+**Why the `xattr` step:** the CI build isn't signed or notarised by Apple, so
+macOS marks the downloaded file as quarantined and Gatekeeper refuses to run
+it ("apex-racer can't be opened because Apple cannot check it for malicious
+software"). `xattr -d com.apple.quarantine` removes that mark from this one
+file. If it says `No such xattr`, the file wasn't quarantined and you can skip
+it.
+
+If macOS still blocks the game, open **System Settings → Privacy & Security**,
+scroll to the message about `apex-racer`, click **Open Anyway**, and run
+`./apex-racer` again. Building it yourself with `cargo run --release` avoids
+all of this, because locally built programs aren't quarantined.
 
 ## Controls
 
